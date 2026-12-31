@@ -1,6 +1,7 @@
 import { escapeHtml, layout, textLayout } from '../layout.js'
 import {
   BUNDLE_STRIPS,
+  PACK_STRIPS,
   type Lang,
   type PaymentMethod,
   type PaymentReceiptData,
@@ -60,6 +61,8 @@ interface Copy {
   strips: (n: number) => string
   /** The two strips the partner buy 1 get 1 priced as one. */
   bogoStrips: string
+  /** One strip pack: 3 strips for one price. */
+  pack: (strips: number) => string
   scrapbook: (title: string) => string
   /** One scrapbook bundle: the book and the strips bought with it. */
   bundle: (title: string, strips: number) => string
@@ -84,6 +87,7 @@ const COPY: Record<Lang, Copy> = {
     },
     strips: (n) => (n === 1 ? '1 strip print' : `${n} strip prints`),
     bogoStrips: 'Buy 1 Get 1: 2 strip prints for the price of 1 strip',
+    pack: (strips) => `Strip pack: ${strips} strip prints`,
     scrapbook: (title) => (title ? `Scrapbook: ${title}` : 'Scrapbook'),
     bundle: (title, strips) =>
       `Scrapbook bundle: ${title ? `${title} + ` : 'scrapbook + '}${strips} strip prints`,
@@ -107,6 +111,7 @@ const COPY: Record<Lang, Copy> = {
     },
     strips: (n) => `${n} cetak strip`,
     bogoStrips: 'Beli 1 Gratis 1: 2 cetak strip seharga 1 strip',
+    pack: (strips) => `Paket Strip: ${strips} cetak strip`,
     scrapbook: (title) => (title ? `Scrapbook: ${title}` : 'Scrapbook'),
     bundle: (title, strips) =>
       `Paket Scrapbook: ${title ? `${title} + ` : 'scrapbook + '}${strips} cetak strip`,
@@ -118,13 +123,15 @@ const COPY: Record<Lang, Copy> = {
 export function paymentReceipt(data: PaymentReceiptData, lang: Lang): RenderedMail {
   const copy = COPY[lang]
   // The promos are said on the lines they priced (momoto-fe docs/PLAN-promos.md): each
-  // bundle as one line — a scrapbook and the 3 strips bought with it — then the buy 1 get 1
-  // pair, then whatever was list price. Still no per-line amounts (`PaymentReceiptData`).
-  const looseStrips = data.stripCount - data.bundled * BUNDLE_STRIPS - (data.bogo ? 2 : 0)
+  // bundle as one line — a scrapbook and the 3 strips bought with it — then each
+  // strip pack, then the buy 1 get 1 pair, then whatever was list price. Still no per-line amounts (`PaymentReceiptData`).
+  const looseStrips =
+    data.stripCount - data.bundled * BUNDLE_STRIPS - data.packs * PACK_STRIPS - (data.bogo ? 2 : 0)
   const items = [
     ...data.scrapbookTitles
       .slice(0, data.bundled)
       .map((title) => copy.bundle(title, BUNDLE_STRIPS)),
+    ...Array.from({ length: data.packs }, () => copy.pack(PACK_STRIPS)),
     ...(data.bogo ? [copy.bogoStrips] : []),
     ...(looseStrips > 0 ? [copy.strips(looseStrips)] : []),
     ...data.scrapbookTitles.slice(data.bundled).map(copy.scrapbook),
