@@ -1,5 +1,6 @@
 import {
   BUNDLE_STRIPS,
+  PACK_STRIPS,
   type NotificationRequest,
   type NotificationType,
   type PaymentMethod,
@@ -133,15 +134,17 @@ export function parseNotification(body: unknown): NotificationRequest | string {
         ? (data.method as PaymentMethod)
         : null
 
-      // The promos (momoto-fe docs/PLAN-promos.md). Both optional, so a core that predates
+      // The promos (momoto-fe docs/PLAN-promos.md). All optional, so a core that predates
       // them still sends a valid receipt; and kept honest — a bundle needs a scrapbook and
-      // 3 strips of the order, and buy 1 get 1 needs two of the strips left after them.
+      // 3 strips of the order, a pack 3 of the strips left, and buy 1 get 1 two of the rest.
       const bundled = Math.min(
         count(data.bundled) ?? 0,
         scrapbookTitles.length,
         Math.floor(stripCount / BUNDLE_STRIPS),
       )
-      const bogo = data.bogo === true && stripCount - bundled * BUNDLE_STRIPS >= 2
+      const unbundled = stripCount - bundled * BUNDLE_STRIPS
+      const packs = Math.min(count(data.packs) ?? 0, Math.floor(unbundled / PACK_STRIPS))
+      const bogo = data.bogo === true && unbundled - packs * PACK_STRIPS >= 2
       // Optional too (a core that predates it sends none). Part of the total, so never all of it.
       const adminFee = Math.min(count(data.adminFee) ?? 0, grossAmount - 1)
 
@@ -158,6 +161,7 @@ export function parseNotification(body: unknown): NotificationRequest | string {
           scrapbookTitles,
           bogo,
           bundled,
+          packs,
           adminFee,
         },
       }

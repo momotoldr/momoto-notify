@@ -22,6 +22,9 @@ export type NotificationType =
 /** Strips in one scrapbook bundle — momoto-core's `BUNDLE_STRIPS`. */
 export const BUNDLE_STRIPS = 3
 
+/** Strips in one strip pack — momoto-core's `PACK_STRIPS`. */
+export const PACK_STRIPS = 3
+
 /** The locales Momoto ships. Anything else is treated as English. */
 export type Lang = 'en' | 'id'
 
@@ -74,6 +77,11 @@ export interface PaymentReceiptData {
    * priced alike — so the receipt pairs them up from the front.
    */
   bundled: number
+  /**
+   * Strip packs in the order: each is 3 of the strips the bundles didn't take, for one
+   * price. 0 from a core that predates them.
+   */
+  packs: number
   /**
    * The payment method's admin fee, in whole rupiah, already inside `grossAmount` — the
    * one amount besides the total, since it was charged as its own line. 0 for none, and
